@@ -1,0 +1,63 @@
+{
+  "experiment_name": "agnewsfinal_unigram_d10_lr0p5_e5_h1000000_s17",
+  "checkpoint": "checkpoints\\ag_news_final\\agnewsfinal_unigram_d10_lr0p5_e5_h1000000_s17.pt",
+  "num_examples": 24000,
+  "accuracy": 0.5481666666666667,
+  "precision_macro": 0.5453856910705862,
+  "recall_macro": 0.5481666666666667,
+  "f1_macro": 0.5460914904325117,
+  "confusion_matrix": [
+    [
+      2983,
+      1029,
+      981,
+      1007
+    ],
+    [
+      814,
+      4117,
+      448,
+      621
+    ],
+    [
+      1019,
+      675,
+      3145,
+      1161
+    ],
+    [
+      906,
+      894,
+      1289,
+      2911
+    ]
+  ],
+  "class_labels": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "inference_seconds": 0.15210050001041964,
+  "examples_per_second": 157790.4083047451,
+  "timing_scope": "model forward pass only; tokenization and feature construction excluded",
+  "split": "final_holdout",
+  "training_seconds": 19.255666899960488,
+  "best_validation_epoch": 5,
+  "best_validation_accuracy": 0.5388333333333334,
+  "training_config": {
+    "experiment_name": "agnewsfinal_unigram_d10_lr0p5_e5_h1000000_s17",
+    "output_method": "softmax",
+    "embedding_dim": 10,
+    "learning_rate": 0.5,
+    "epochs": 5,
+    "batch_size": 128,
+    "min_n": 1,
+    "max_n": 1,
+    "hash_size": 1000000,
+    "hash_seed": 17,
+    "seed": 17,
+    "device": "cpu"
+  },
+  "result_status": "Final selected AG News configuration evaluated once on the follow-up holdout. Holdout source reviews appeared in earlier exploratory training runs; see validation protocol."
+}

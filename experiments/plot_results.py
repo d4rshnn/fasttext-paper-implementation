@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+from collections import Counter
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -27,6 +28,11 @@ def main() -> None:
             row[key] = float(row[key])
 
     features = sorted({row["feature_config"] for row in rows})
+    reference_hash = {
+        feature: Counter(int(row["hash_space_size"]) for row in rows
+                         if row["feature_config"] == feature).most_common(1)[0][0]
+        for feature in features
+    }
     fig, axes = plt.subplots(2, 2, figsize=(12, 8), constrained_layout=True)
     specs = [
         ("embedding_dim", "Embedding dimension", axes[0, 0]),
@@ -35,32 +41,40 @@ def main() -> None:
         ("hash_space_size", "Hash-space size", axes[1, 1]),
     ]
     for key, title, axis in specs:
+        plotted = False
         for feature in features:
             rows_feature = [row for row in rows if row["feature_config"] == feature]
             if key == "embedding_dim":
                 subset = [r for r in rows_feature if r["learning_rate"] == 0.1 and r["epochs"] == 5
-                          and r["hash_space_size"] == (50000 if feature == "unigram" else 100000)]
+                          and r["hash_space_size"] == reference_hash[feature]]
             elif key == "learning_rate":
                 subset = [r for r in rows_feature if r["embedding_dim"] == 10 and r["epochs"] == 5
-                          and r["hash_space_size"] == (50000 if feature == "unigram" else 100000)]
+                          and r["hash_space_size"] == reference_hash[feature]]
             elif key == "epochs":
                 subset = [r for r in rows_feature if r["embedding_dim"] == 10 and r["learning_rate"] == 0.1
-                          and r["hash_space_size"] == (50000 if feature == "unigram" else 100000)]
+                          and r["hash_space_size"] == reference_hash[feature]]
             else:
                 subset = [r for r in rows_feature if r["embedding_dim"] == 10 and r["learning_rate"] == 0.1
                           and r["epochs"] == 5]
             subset.sort(key=lambda row: row[key])
-            if subset:
+            if len({row[key] for row in subset}) > 1:
                 axis.plot([r[key] for r in subset], [r["validation_accuracy"] for r in subset],
                           marker="o", label=feature)
+                plotted = True
         axis.set_title(title)
         axis.set_xlabel(title)
         axis.set_ylabel("Best validation accuracy")
         axis.grid(True, alpha=0.25)
-        axis.legend()
-    fig.suptitle("IMDb FastText one-factor validation sweeps")
+        if plotted:
+            axis.legend()
+        else:
+            axis.text(0.5, 0.5, "Not varied in this sweep", ha="center", va="center",
+                      transform=axis.transAxes, color="dimgray")
+    dataset_label = "AG News" if "ag_news" in args.results.stem else "IMDb"
+    fig.suptitle(f"{dataset_label} FastText validation sweeps")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(args.output, dpi=160)
+    fig.savefig(args.output.with_suffix(".svg"))
     plt.close(fig)
     print(f"Saved plot to {args.output}")
 

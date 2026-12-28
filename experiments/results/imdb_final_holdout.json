@@ -1,0 +1,45 @@
+{
+  "experiment_name": "imdbopt_unigram_d100_lr0p5_e5_h50000_s17",
+  "checkpoint": "checkpoints\\optimization\\imdbopt_unigram_d100_lr0p5_e5_h50000_s17.pt",
+  "num_examples": 4957,
+  "accuracy": 0.6723824894089167,
+  "precision_macro": 0.6728320193066538,
+  "recall_macro": 0.6722637953836426,
+  "f1_macro": 0.6720700785874785,
+  "confusion_matrix": [
+    [
+      1590,
+      878
+    ],
+    [
+      746,
+      1743
+    ]
+  ],
+  "class_labels": [
+    0,
+    1
+  ],
+  "inference_seconds": 0.31315090000862256,
+  "examples_per_second": 15829.429198075144,
+  "timing_scope": "model forward pass only; tokenization and feature construction excluded",
+  "split": "final_holdout",
+  "training_seconds": 12.969039799994789,
+  "best_validation_epoch": 4,
+  "best_validation_accuracy": 0.6775625504439063,
+  "training_config": {
+    "experiment_name": "imdbopt_unigram_d100_lr0p5_e5_h50000_s17",
+    "output_method": "softmax",
+    "embedding_dim": 100,
+    "learning_rate": 0.5,
+    "epochs": 5,
+    "batch_size": 128,
+    "min_n": 1,
+    "max_n": 1,
+    "hash_size": 50000,
+    "hash_seed": 17,
+    "seed": 17,
+    "device": "cpu"
+  },
+  "result_status": "Final selected IMDb configuration evaluated once on the follow-up holdout. Holdout source reviews appeared in earlier exploratory training runs; see validation protocol."
+}

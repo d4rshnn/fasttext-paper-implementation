@@ -1,0 +1,63 @@
+{
+  "experiment_name": "agnews_unigram_d10_lr0p5_e5_h100000_s17",
+  "checkpoint": "checkpoints\\ag_news\\agnews_unigram_d10_lr0p5_e5_h100000_s17.pt",
+  "num_examples": 7600,
+  "accuracy": 0.5809210526315789,
+  "precision_macro": 0.5768462211517403,
+  "recall_macro": 0.580921052631579,
+  "f1_macro": 0.5782813653115844,
+  "confusion_matrix": [
+    [
+      1090,
+      311,
+      245,
+      254
+    ],
+    [
+      218,
+      1428,
+      114,
+      140
+    ],
+    [
+      286,
+      147,
+      989,
+      478
+    ],
+    [
+      303,
+      208,
+      481,
+      908
+    ]
+  ],
+  "class_labels": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "inference_seconds": 0.04792540002381429,
+  "examples_per_second": 158579.79268245096,
+  "timing_scope": "model forward pass only; tokenization and feature construction excluded",
+  "split": "test",
+  "training_seconds": 13.29898190003587,
+  "best_validation_epoch": 5,
+  "best_validation_accuracy": 0.5783333333333334,
+  "training_config": {
+    "experiment_name": "agnews_unigram_d10_lr0p5_e5_h100000_s17",
+    "output_method": "softmax",
+    "embedding_dim": 10,
+    "learning_rate": 0.5,
+    "epochs": 5,
+    "batch_size": 128,
+    "min_n": 1,
+    "max_n": 1,
+    "hash_size": 100000,
+    "hash_seed": 17,
+    "seed": 17,
+    "device": "cpu"
+  },
+  "result_status": "Exploratory test result from the initial 100K-hash AG News unigram candidate. It was evaluated before later validation-only hash checks and is not the final AG News result."
+}

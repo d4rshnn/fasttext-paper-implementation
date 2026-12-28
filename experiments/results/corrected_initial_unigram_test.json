@@ -1,0 +1,46 @@
+{
+  "experiment_name": "unigram",
+  "checkpoint": "checkpoints\\corrected_initial\\unigram.pt",
+  "num_examples": 25000,
+  "accuracy": 0.55372,
+  "precision_macro": 0.5538688154901601,
+  "recall_macro": 0.55372,
+  "f1_macro": 0.553411568880473,
+  "confusion_matrix": [
+    [
+      6593,
+      5907
+    ],
+    [
+      5250,
+      7250
+    ]
+  ],
+  "class_labels": [
+    0,
+    1
+  ],
+  "inference_seconds": 0.4676018000463955,
+  "examples_per_second": 53464.29375917607,
+  "timing_scope": "model forward pass only; tokenization and feature construction excluded",
+  "split": "test",
+  "training_seconds": 11.88347000000067,
+  "best_validation_epoch": 5,
+  "best_validation_accuracy": 0.5687777329568374,
+  "training_config": {
+    "experiment_name": "unigram",
+    "output_method": "softmax",
+    "embedding_dim": 10,
+    "learning_rate": 0.1,
+    "batch_size": 128,
+    "epochs": 5,
+    "min_n": 1,
+    "max_n": 1,
+    "hash_size": 50000,
+    "hash_seed": 17,
+    "seed": 17,
+    "dataset_subset_size": null,
+    "device": "cpu"
+  },
+  "result_status": "Corrected reference run on the canonical test split, which had already been inspected in the initial experiment. Exploratory only."
+}
