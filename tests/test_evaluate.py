@@ -19,6 +19,8 @@ def test_evaluation_metrics_and_json_serialization(tmp_path):
     assert len(result["confusion_matrix"]) == 2
     assert 0.0 <= result["accuracy"] <= 1.0
     assert result["inference_seconds"] >= 0.0
+    assert result["training_seconds"] > 0.0
+    assert result["best_validation_epoch"] == 1
     output = tmp_path / "results.json"
     save_results(result, output)
     assert json.loads(output.read_text())["num_examples"] == 4
