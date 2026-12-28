@@ -38,3 +38,23 @@ def test_hashed_feature_training_supports_unseen_validation_features(tmp_path):
     }, tmp_path / "hashed.pt")
     assert len(history["validation_accuracy"]) == 1
 
+
+def test_hierarchical_output_can_train_and_evaluate_synthetic_data(tmp_path):
+    from src.evaluate import evaluate_checkpoint
+
+    rows = [
+        {"text": "warm kind", "label": 0},
+        {"text": "nice bright", "label": 0},
+        {"text": "cold cruel", "label": 1},
+        {"text": "dark mean", "label": 1},
+    ]
+    path = tmp_path / "hierarchical.pt"
+    history = train_classifier(rows, rows, {
+        "epochs": 1, "batch_size": 2, "embedding_dim": 3,
+        "seed": 5, "output_method": "hierarchical_softmax",
+    }, path)
+    result = evaluate_checkpoint(path, rows, batch_size=2)
+    assert len(history["train_loss"]) == 1
+    assert result["num_examples"] == 4
+    assert result["accuracy"] >= 0.0
+

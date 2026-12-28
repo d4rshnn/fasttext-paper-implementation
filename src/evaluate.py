@@ -11,6 +11,7 @@ import torch
 from sklearn.metrics import accuracy_score, confusion_matrix, precision_recall_fscore_support
 
 from src.features import encode_features
+from src.hierarchical_softmax import HierarchicalSoftmax
 from src.model import AveragedEmbeddingClassifier
 from src.preprocessing import tokenize
 from src.vocabulary import Vocabulary
@@ -21,9 +22,16 @@ def load_checkpoint(path: str | Path, device: str = "cpu"):
     model = AveragedEmbeddingClassifier(**checkpoint["model_config"]).to(device)
     model.load_state_dict(checkpoint["model_state"])
     model.eval()
+    hierarchical_output = None
+    if checkpoint.get("output_method", "softmax") == "hierarchical_softmax":
+        hierarchical_output = HierarchicalSoftmax(
+            checkpoint["model_config"]["embedding_dim"], checkpoint["class_frequencies"]
+        ).to(device)
+        hierarchical_output.load_state_dict(checkpoint["hierarchical_state"])
+        hierarchical_output.eval()
     vocabulary = (Vocabulary.from_dict(checkpoint["vocabulary"])
                   if checkpoint.get("vocabulary") is not None else None)
-    return checkpoint, model, vocabulary
+    return checkpoint, model, vocabulary, hierarchical_output
 
 
 def evaluate_checkpoint(checkpoint_path: str | Path, records: list[dict],
@@ -33,7 +41,7 @@ def evaluate_checkpoint(checkpoint_path: str | Path, records: list[dict],
         raise ValueError("evaluation records cannot be empty")
     if batch_size < 1:
         raise ValueError("batch_size must be positive")
-    checkpoint, model, vocabulary = load_checkpoint(checkpoint_path, device)
+    checkpoint, model, vocabulary, hierarchical_output = load_checkpoint(checkpoint_path, device)
     training_config = checkpoint["training_config"]
     min_n, max_n = int(training_config.get("min_n", 1)), int(training_config.get("max_n", 1))
     hash_size = training_config.get("hash_size")
@@ -57,7 +65,11 @@ def evaluate_checkpoint(checkpoint_path: str | Path, records: list[dict],
             for row_index, features in enumerate(rows):
                 if features:
                     ids[row_index, :len(features)] = torch.tensor(features, dtype=torch.long, device=device)
-            predictions.extend(model(ids).argmax(dim=1).cpu().tolist())
+            if hierarchical_output is None:
+                batch_predictions = model(ids).argmax(dim=1)
+            else:
+                batch_predictions = hierarchical_output.probabilities(model.encode(ids)).argmax(dim=1)
+            predictions.extend(batch_predictions.cpu().tolist())
     inference_seconds = time.perf_counter() - started
     precision, recall, f1, _ = precision_recall_fscore_support(
         true_ids, predictions, labels=list(range(len(labels))), average="macro", zero_division=0

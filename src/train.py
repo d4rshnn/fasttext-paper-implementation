@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import logging
+from collections import Counter
 from collections.abc import Sequence
 from pathlib import Path
 
 import torch
 
 from src.features import encode_features, generate_ngrams
+from src.hierarchical_softmax import HierarchicalSoftmax
 from src.model import AveragedEmbeddingClassifier
 from src.preprocessing import tokenize
 from src.utils import set_seed
@@ -84,10 +86,22 @@ def train_classifier(
     validation_labels = [label_to_id[row["label"]] for row in validation_records]
 
     device = torch.device(config.get("device", "cpu"))
+    output_method = str(config.get("output_method", "softmax"))
+    if output_method not in {"softmax", "hierarchical_softmax"}:
+        raise ValueError("output_method must be 'softmax' or 'hierarchical_softmax'")
+    embedding_dim = int(config.get("embedding_dim", 10))
     model = AveragedEmbeddingClassifier(
-        feature_space_size, int(config.get("embedding_dim", 10)), len(labels)
+        feature_space_size, embedding_dim, len(labels)
     ).to(device)
-    optimizer = torch.optim.SGD(model.parameters(), lr=learning_rate)
+    observed_frequencies = Counter(train_labels)
+    class_frequencies = {index: observed_frequencies[index] for index in range(len(labels))}
+    hierarchical_output = None
+    if output_method == "hierarchical_softmax":
+        hierarchical_output = HierarchicalSoftmax(embedding_dim, class_frequencies).to(device)
+        parameters = [*model.parameters(), *hierarchical_output.parameters()]
+    else:
+        parameters = list(model.parameters())
+    optimizer = torch.optim.SGD(parameters, lr=learning_rate)
     total_steps = epochs * ((len(train_records) + batch_size - 1) // batch_size)
     global_step = 0
     history = {"train_loss": [], "validation_loss": [], "validation_accuracy": []}
@@ -104,7 +118,11 @@ def train_classifier(
                 group["lr"] = lr
             feature_ids, batch_labels = feature_ids.to(device), batch_labels.to(device)
             optimizer.zero_grad(set_to_none=True)
-            loss = model.loss(model(feature_ids), batch_labels)
+            if hierarchical_output is None:
+                loss = model.loss(model(feature_ids), batch_labels)
+            else:
+                representations = model.encode(feature_ids)
+                loss = hierarchical_output.loss(representations, batch_labels)
             loss.backward()
             optimizer.step()
             total_loss += float(loss.detach()) * len(batch_labels)
@@ -117,9 +135,16 @@ def train_classifier(
             order = list(range(len(validation_records)))
             for feature_ids, batch_labels in _batches(validation_features, validation_labels, batch_size, order):
                 feature_ids, batch_labels = feature_ids.to(device), batch_labels.to(device)
-                logits = model(feature_ids)
-                valid_loss += float(model.loss(logits, batch_labels)) * len(batch_labels)
-                valid_correct += int((logits.argmax(dim=1) == batch_labels).sum())
+                if hierarchical_output is None:
+                    logits = model(feature_ids)
+                    batch_loss = model.loss(logits, batch_labels)
+                    predictions = logits.argmax(dim=1)
+                else:
+                    probabilities = hierarchical_output.probabilities(model.encode(feature_ids))
+                    batch_loss = hierarchical_output.loss(model.encode(feature_ids), batch_labels)
+                    predictions = probabilities.argmax(dim=1)
+                valid_loss += float(batch_loss) * len(batch_labels)
+                valid_correct += int((predictions == batch_labels).sum())
         history["train_loss"].append(total_loss / seen)
         history["validation_loss"].append(valid_loss / len(validation_records))
         history["validation_accuracy"].append(valid_correct / len(validation_records))
@@ -129,6 +154,10 @@ def train_classifier(
 
     checkpoint = {
         "model_state": model.cpu().state_dict(),
+        "output_method": output_method,
+        "hierarchical_state": (hierarchical_output.cpu().state_dict()
+                               if hierarchical_output is not None else None),
+        "class_frequencies": class_frequencies if hierarchical_output is not None else None,
         "model_config": {"feature_space_size": feature_space_size,
                          "embedding_dim": model.embedding_dim, "num_classes": len(labels)},
         "training_config": dict(config),
