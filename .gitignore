@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Downloaded data and generated model artifacts
+data/raw/*
+data/processed/*
+!data/processed/.gitkeep
+checkpoints/
+experiments/results/*
+!experiments/results/.gitkeep
+
