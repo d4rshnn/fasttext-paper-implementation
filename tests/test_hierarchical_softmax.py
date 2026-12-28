@@ -32,3 +32,11 @@ def test_hierarchical_loss_backpropagates():
     assert representations.grad is not None
     assert hs.weights.grad is not None
 
+
+def test_hierarchical_training_loss_uses_only_target_paths(monkeypatch):
+    hs = HierarchicalSoftmax(3, {0: 5, 1: 3, 2: 1, 3: 1})
+    monkeypatch.setattr(hs, "node_logits", lambda *_: (_ for _ in ()).throw(
+        AssertionError("dense all-node logits should not be used by path loss")))
+    loss = hs.loss(torch.randn(2, 3), torch.tensor([0, 3]))
+    assert torch.isfinite(loss)
+

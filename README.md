@@ -44,7 +44,7 @@ The paper gives hashing spaces of 10M bins for a bigram-only setup and 100M othe
 
 ## Hierarchical softmax
 
-`src/hierarchical_softmax.py` builds a deterministic Huffman tree from positive class frequencies. Each internal node makes a binary logistic decision; a class probability is the product along its root-to-leaf path. The differentiable path loss is tested independently. It reduces the output decision cost from `O(kh)` for standard softmax to `O(h log2(k))` for a balanced-frequency tree, where `k` is the number of classes and `h` is the embedding dimension. For highly skewed frequencies, Huffman path lengths vary by class. The trainer supports this output method; set `"output_method": "hierarchical_softmax"` in a config to select it. The supplied IMDb configs use ordinary softmax.
+`src/hierarchical_softmax.py` builds a deterministic Huffman tree from positive class frequencies. Each internal node makes a binary logistic decision; a class probability is the product along its root-to-leaf path. Training computes only nodes along each target path, with per-example cost proportional to `h` times that path's depth (average depth is logarithmic for balanced class frequencies). Full-distribution probability calculation visits all internal nodes; this module does not implement the paper's pruned top-class tree search. For highly skewed frequencies, Huffman path lengths vary by class. The trainer supports this output method; set `"output_method": "hierarchical_softmax"` in a config to select it. The supplied IMDb configs use ordinary softmax.
 
 ## Dataset and split policy
 

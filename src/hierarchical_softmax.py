@@ -99,25 +99,25 @@ class HierarchicalSoftmax(nn.Module):
         return result.squeeze(0) if was_unbatched else result
 
     def loss(self, representations: torch.Tensor, labels: torch.Tensor) -> torch.Tensor:
-        """Mean path negative log-likelihood for integer indices into classes."""
+        """Mean path negative log-likelihood, computing only target path nodes."""
         if representations.ndim == 1:
             representations = representations.unsqueeze(0)
         labels = labels.long().reshape(-1)
         if len(labels) != len(representations):
             raise ValueError("labels and representations must have matching batch size")
-        logits = self.node_logits(representations)
         losses = []
         for row, class_index in enumerate(labels.tolist()):
             if class_index < 0 or class_index >= len(self.tree.classes):
                 raise IndexError("class index is outside the Huffman tree")
             path = self.tree.paths[self.tree.classes[class_index]]
             if not path:
-                losses.append(logits[row].sum() * 0.0)
+                losses.append(representations[row].sum() * 0.0 + self.weights.sum() * 0.0)
                 continue
-            node_ids = torch.tensor([node for node, _ in path], device=logits.device)
-            targets = torch.tensor([branch for _, branch in path], device=logits.device,
-                                   dtype=logits.dtype)
-            losses.append(F.binary_cross_entropy_with_logits(logits[row, node_ids], targets,
+            node_ids = torch.tensor([node for node, _ in path], device=representations.device)
+            targets = torch.tensor([branch for _, branch in path], device=representations.device,
+                                   dtype=representations.dtype)
+            path_logits = (self.weights[node_ids] * representations[row]).sum(dim=1) + self.bias[node_ids]
+            losses.append(F.binary_cross_entropy_with_logits(path_logits, targets,
                                                               reduction="sum"))
         return torch.stack(losses).mean()
 

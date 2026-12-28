@@ -1,6 +1,13 @@
 import torch
 
-from src.train import train_classifier
+from src.train import linear_learning_rate, train_classifier
+
+
+def test_linear_learning_rate_reaches_zero_on_last_update():
+    assert linear_learning_rate(0.5, 1, 3) == 0.5
+    assert linear_learning_rate(0.5, 2, 3) == 0.25
+    assert linear_learning_rate(0.5, 3, 3) == 0.0
+    assert linear_learning_rate(0.5, 1, 1) == 0.5
 
 
 def test_tiny_synthetic_training_writes_usable_checkpoint(tmp_path):
@@ -24,6 +31,8 @@ def test_tiny_synthetic_training_writes_usable_checkpoint(tmp_path):
     )
     checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
     assert len(history["train_loss"]) == 2
+    assert 1 <= history["best_epoch"] <= 2
+    assert history["training_seconds"] > 0
     assert checkpoint["model_config"]["num_classes"] == 2
     assert checkpoint["vocabulary"] is not None
     assert all(torch.isfinite(torch.tensor(value)) for value in history["train_loss"])

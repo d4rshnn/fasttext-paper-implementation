@@ -6,8 +6,10 @@ import logging
 from collections import Counter
 from collections.abc import Sequence
 from pathlib import Path
+import time
 
 import torch
+from sklearn.metrics import accuracy_score, precision_recall_fscore_support
 
 from src.features import encode_features, generate_ngrams
 from src.hierarchical_softmax import HierarchicalSoftmax
@@ -17,6 +19,18 @@ from src.utils import set_seed
 from src.vocabulary import Vocabulary
 
 LOGGER = logging.getLogger(__name__)
+
+
+def linear_learning_rate(initial_rate: float, update_number: int, total_updates: int) -> float:
+    """Linearly decay from the initial rate at update 1 to zero at the last update."""
+    if initial_rate <= 0 or total_updates < 1 or update_number < 1:
+        raise ValueError("learning rate and update counts must be positive")
+    if update_number > total_updates:
+        return 0.0
+    if total_updates == 1:
+        return initial_rate
+    fraction = (update_number - 1) / (total_updates - 1)
+    return initial_rate * max(0.0, 1.0 - fraction)
 
 
 def _feature_lists(records, min_n, max_n, vocabulary, hash_size, hash_seed):
@@ -41,7 +55,7 @@ def train_classifier(
     config: dict,
     checkpoint_path: str | Path,
 ) -> dict:
-    """Train an ordinary-softmax fastText classifier and save a portable checkpoint.
+    """Train a fastText classifier and save the best-validation portable checkpoint.
 
     Records contain `text` and `label`. The vocabulary (when enabled) is fit only
     on training text. Returns training/validation loss history, without touching test data.
@@ -50,6 +64,7 @@ def train_classifier(
         raise ValueError("training records cannot be empty")
     if not validation_records:
         raise ValueError("validation records cannot be empty")
+    run_started = time.perf_counter()
     seed = int(config.get("seed", 17))
     set_seed(seed)
     batch_size = int(config.get("batch_size", 128))
@@ -104,7 +119,13 @@ def train_classifier(
     optimizer = torch.optim.SGD(parameters, lr=learning_rate)
     total_steps = epochs * ((len(train_records) + batch_size - 1) // batch_size)
     global_step = 0
-    history = {"train_loss": [], "validation_loss": [], "validation_accuracy": []}
+    history = {"train_loss": [], "validation_loss": [], "validation_accuracy": [],
+               "validation_precision_macro": [], "validation_recall_macro": [],
+               "validation_f1_macro": []}
+    best_accuracy = -1.0
+    best_epoch = 0
+    best_model_state = None
+    best_hierarchical_state = None
 
     for epoch in range(epochs):
         model.train()
@@ -113,7 +134,7 @@ def train_classifier(
         seen = 0
         for feature_ids, batch_labels in _batches(train_features, train_labels, batch_size, order):
             global_step += 1
-            lr = learning_rate * max(0.0, 1.0 - (global_step - 1) / max(total_steps, 1))
+            lr = linear_learning_rate(learning_rate, global_step, total_steps)
             for group in optimizer.param_groups:
                 group["lr"] = lr
             feature_ids, batch_labels = feature_ids.to(device), batch_labels.to(device)
@@ -130,7 +151,8 @@ def train_classifier(
 
         model.eval()
         valid_loss = 0.0
-        valid_correct = 0
+        valid_predictions = []
+        valid_truth = []
         with torch.no_grad():
             order = list(range(len(validation_records)))
             for feature_ids, batch_labels in _batches(validation_features, validation_labels, batch_size, order):
@@ -144,19 +166,43 @@ def train_classifier(
                     batch_loss = hierarchical_output.loss(model.encode(feature_ids), batch_labels)
                     predictions = probabilities.argmax(dim=1)
                 valid_loss += float(batch_loss) * len(batch_labels)
-                valid_correct += int((predictions == batch_labels).sum())
+                valid_predictions.extend(predictions.cpu().tolist())
+                valid_truth.extend(batch_labels.cpu().tolist())
+        valid_accuracy = float(accuracy_score(valid_truth, valid_predictions))
+        precision, recall, f1, _ = precision_recall_fscore_support(
+            valid_truth, valid_predictions, labels=list(range(len(labels))),
+            average="macro", zero_division=0)
         history["train_loss"].append(total_loss / seen)
         history["validation_loss"].append(valid_loss / len(validation_records))
-        history["validation_accuracy"].append(valid_correct / len(validation_records))
+        history["validation_accuracy"].append(valid_accuracy)
+        history["validation_precision_macro"].append(float(precision))
+        history["validation_recall_macro"].append(float(recall))
+        history["validation_f1_macro"].append(float(f1))
+        if valid_accuracy > best_accuracy:
+            best_accuracy = valid_accuracy
+            best_epoch = epoch + 1
+            best_model_state = {key: value.detach().cpu().clone()
+                                for key, value in model.state_dict().items()}
+            if hierarchical_output is not None:
+                best_hierarchical_state = {
+                    key: value.detach().cpu().clone()
+                    for key, value in hierarchical_output.state_dict().items()
+                }
         LOGGER.info("epoch %d/%d train_loss=%.5f validation_loss=%.5f validation_accuracy=%.4f",
                     epoch + 1, epochs, history["train_loss"][-1],
                     history["validation_loss"][-1], history["validation_accuracy"][-1])
 
+    history["best_epoch"] = best_epoch
+    history["best_validation_accuracy"] = best_accuracy
+    history["best_validation_precision_macro"] = history["validation_precision_macro"][best_epoch - 1]
+    history["best_validation_recall_macro"] = history["validation_recall_macro"][best_epoch - 1]
+    history["best_validation_f1_macro"] = history["validation_f1_macro"][best_epoch - 1]
+    history["training_seconds"] = time.perf_counter() - run_started
+
     checkpoint = {
-        "model_state": model.cpu().state_dict(),
+        "model_state": best_model_state,
         "output_method": output_method,
-        "hierarchical_state": (hierarchical_output.cpu().state_dict()
-                               if hierarchical_output is not None else None),
+        "hierarchical_state": best_hierarchical_state,
         "class_frequencies": class_frequencies if hierarchical_output is not None else None,
         "model_config": {"feature_space_size": feature_space_size,
                          "embedding_dim": model.embedding_dim, "num_classes": len(labels)},
