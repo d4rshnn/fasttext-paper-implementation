@@ -55,6 +55,24 @@ def build_grid(grid: dict) -> list[dict]:
             }
             key = (name, dim, rate, epochs, hash_size)
             output[key] = config
+    for item in grid.get("explicit_configs", []):
+        config = {
+            "experiment_name": item["feature_config"],
+            "output_method": grid.get("output_method", "softmax"),
+            "embedding_dim": int(item["embedding_dim"]),
+            "learning_rate": float(item["learning_rate"]),
+            "epochs": int(item["epochs"]),
+            "batch_size": int(grid.get("batch_size", 128)),
+            "min_n": 1,
+            "max_n": 1 if item["feature_config"] == "unigram" else 2,
+            "hash_size": int(item["hash_size"]),
+            "hash_seed": int(grid["seed"]),
+            "seed": int(grid["seed"]),
+            "device": grid.get("device", "cpu"),
+        }
+        key = (item["feature_config"], config["embedding_dim"], config["learning_rate"],
+               config["epochs"], config["hash_size"])
+        output[key] = config
     return list(output.values())
 
 

@@ -1,0 +1,31 @@
+{
+  "experiment_prefix": "imdbopt",
+  "seed": 17,
+  "batch_size": 128,
+  "learning_rates": [0.1],
+  "embedding_dims": [10],
+  "epoch_options": [5],
+  "feature_configs": [
+    {"name": "unigram", "min_n": 1, "max_n": 1, "hash_sizes": [50000], "reference_hash_size": 50000},
+    {"name": "unigram_bigram", "min_n": 1, "max_n": 2, "hash_sizes": [100000], "reference_hash_size": 100000}
+  ],
+  "output_method": "softmax",
+  "device": "cpu",
+  "explicit_configs": [
+    {"feature_config": "unigram", "embedding_dim": 100, "learning_rate": 0.01, "epochs": 5, "hash_size": 50000},
+    {"feature_config": "unigram", "embedding_dim": 100, "learning_rate": 0.05, "epochs": 5, "hash_size": 50000},
+    {"feature_config": "unigram", "embedding_dim": 100, "learning_rate": 0.25, "epochs": 5, "hash_size": 50000},
+    {"feature_config": "unigram", "embedding_dim": 100, "learning_rate": 0.5, "epochs": 5, "hash_size": 50000},
+    {"feature_config": "unigram", "embedding_dim": 100, "learning_rate": 0.1, "epochs": 10, "hash_size": 50000},
+    {"feature_config": "unigram", "embedding_dim": 100, "learning_rate": 0.1, "epochs": 15, "hash_size": 50000},
+    {"feature_config": "unigram", "embedding_dim": 100, "learning_rate": 0.1, "epochs": 5, "hash_size": 25000},
+    {"feature_config": "unigram", "embedding_dim": 100, "learning_rate": 0.1, "epochs": 5, "hash_size": 100000},
+    {"feature_config": "unigram", "embedding_dim": 100, "learning_rate": 0.1, "epochs": 5, "hash_size": 200000},
+    {"feature_config": "unigram_bigram", "embedding_dim": 100, "learning_rate": 0.25, "epochs": 5, "hash_size": 100000},
+    {"feature_config": "unigram_bigram", "embedding_dim": 100, "learning_rate": 0.5, "epochs": 5, "hash_size": 100000},
+    {"feature_config": "unigram_bigram", "embedding_dim": 100, "learning_rate": 0.1, "epochs": 10, "hash_size": 100000},
+    {"feature_config": "unigram_bigram", "embedding_dim": 100, "learning_rate": 0.1, "epochs": 15, "hash_size": 100000},
+    {"feature_config": "unigram_bigram", "embedding_dim": 100, "learning_rate": 0.1, "epochs": 5, "hash_size": 50000},
+    {"feature_config": "unigram_bigram", "embedding_dim": 100, "learning_rate": 0.1, "epochs": 5, "hash_size": 200000}
+  ]
+}
