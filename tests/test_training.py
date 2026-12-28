@@ -1,0 +1,40 @@
+import torch
+
+from src.train import train_classifier
+
+
+def test_tiny_synthetic_training_writes_usable_checkpoint(tmp_path):
+    train = [
+        {"text": "bright good", "label": "positive"},
+        {"text": "great excellent", "label": "positive"},
+        {"text": "dark bad", "label": "negative"},
+        {"text": "awful terrible", "label": "negative"},
+    ]
+    validation = [
+        {"text": "good excellent", "label": "positive"},
+        {"text": "bad awful", "label": "negative"},
+    ]
+    checkpoint_path = tmp_path / "tiny.pt"
+    history = train_classifier(
+        train,
+        validation,
+        {"epochs": 2, "batch_size": 2, "embedding_dim": 4,
+         "learning_rate": 0.1, "seed": 3, "device": "cpu"},
+        checkpoint_path,
+    )
+    checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+    assert len(history["train_loss"]) == 2
+    assert checkpoint["model_config"]["num_classes"] == 2
+    assert checkpoint["vocabulary"] is not None
+    assert all(torch.isfinite(torch.tensor(value)) for value in history["train_loss"])
+
+
+def test_hashed_feature_training_supports_unseen_validation_features(tmp_path):
+    train = [{"text": "red red", "label": 0}, {"text": "blue blue", "label": 1}]
+    valid = [{"text": "unknown red", "label": 0}]
+    history = train_classifier(train, valid, {
+        "epochs": 1, "batch_size": 2, "embedding_dim": 3,
+        "hash_size": 32, "seed": 1,
+    }, tmp_path / "hashed.pt")
+    assert len(history["validation_accuracy"]) == 1
+
