@@ -1,0 +1,70 @@
+"""Plot validation results from the completed optimization CSV."""
+
+from __future__ import annotations
+
+import argparse
+import csv
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--results", type=Path,
+                        default=Path("experiments/results/optimization_runs.csv"))
+    parser.add_argument("--output", type=Path,
+                        default=Path("experiments/results/optimization_summary.png"))
+    args = parser.parse_args()
+    with args.results.open(newline="", encoding="utf-8") as stream:
+        rows = list(csv.DictReader(stream))
+    if not rows:
+        parser.error("results CSV contains no completed experiments")
+    numeric = ("embedding_dim", "learning_rate", "epochs", "hash_space_size",
+               "validation_accuracy", "validation_f1", "training_seconds")
+    for row in rows:
+        for key in numeric:
+            row[key] = float(row[key])
+
+    features = sorted({row["feature_config"] for row in rows})
+    fig, axes = plt.subplots(2, 2, figsize=(12, 8), constrained_layout=True)
+    specs = [
+        ("embedding_dim", "Embedding dimension", axes[0, 0]),
+        ("learning_rate", "Learning rate", axes[0, 1]),
+        ("epochs", "Maximum epochs", axes[1, 0]),
+        ("hash_space_size", "Hash-space size", axes[1, 1]),
+    ]
+    for key, title, axis in specs:
+        for feature in features:
+            rows_feature = [row for row in rows if row["feature_config"] == feature]
+            if key == "embedding_dim":
+                subset = [r for r in rows_feature if r["learning_rate"] == 0.1 and r["epochs"] == 5
+                          and r["hash_space_size"] == (50000 if feature == "unigram" else 100000)]
+            elif key == "learning_rate":
+                subset = [r for r in rows_feature if r["embedding_dim"] == 10 and r["epochs"] == 5
+                          and r["hash_space_size"] == (50000 if feature == "unigram" else 100000)]
+            elif key == "epochs":
+                subset = [r for r in rows_feature if r["embedding_dim"] == 10 and r["learning_rate"] == 0.1
+                          and r["hash_space_size"] == (50000 if feature == "unigram" else 100000)]
+            else:
+                subset = [r for r in rows_feature if r["embedding_dim"] == 10 and r["learning_rate"] == 0.1
+                          and r["epochs"] == 5]
+            subset.sort(key=lambda row: row[key])
+            if subset:
+                axis.plot([r[key] for r in subset], [r["validation_accuracy"] for r in subset],
+                          marker="o", label=feature)
+        axis.set_title(title)
+        axis.set_xlabel(title)
+        axis.set_ylabel("Best validation accuracy")
+        axis.grid(True, alpha=0.25)
+        axis.legend()
+    fig.suptitle("IMDb FastText one-factor validation sweeps")
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(args.output, dpi=160)
+    plt.close(fig)
+    print(f"Saved plot to {args.output}")
+
+
+if __name__ == "__main__":
+    main()
+

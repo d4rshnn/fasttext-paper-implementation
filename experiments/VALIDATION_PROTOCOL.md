@@ -1,0 +1,7 @@
+# Validation and test protocol
+
+The original canonical IMDb test split was evaluated in the initial unigram and unigram-plus-bigram runs. Those test metrics are exploratory and that split is no longer an untouched final holdout.
+
+The follow-up optimization runner reads only `data/processed/optimization/train.jsonl` and `validation.jsonl`. It cannot load either holdout. A new reproducible split is made from the canonical training source with seed 202604: 70% training, 10% validation, and 20% final holdout after duplicate filtering. Every candidate uses the same fixed training and validation partitions, seed, and validation metric computation. Model selection is based on validation accuracy; the checkpoint stores the best validation epoch. All completed configurations, including weak results, are appended to `optimization_runs.csv`.
+
+After the grid is complete and the chosen configuration is fixed, evaluate the selected checkpoint once on the new `final_holdout` split. Do not adjust the configuration based on that result. The holdout is fresh for this optimization series, but the same source reviews appeared in earlier exploratory training runs; this historical exposure must be disclosed. The canonical test results from the initial runs remain separately labeled exploratory and must not be pooled with final-holdout results. Training time for historical initial runs was not recorded and must be reported as unavailable.

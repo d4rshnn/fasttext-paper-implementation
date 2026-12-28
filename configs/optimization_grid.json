@@ -1,0 +1,14 @@
+{
+  "experiment_prefix": "imdbopt",
+  "seed": 17,
+  "batch_size": 128,
+  "learning_rates": [0.01, 0.05, 0.1, 0.25, 0.5],
+  "embedding_dims": [10, 25, 50, 100],
+  "epoch_options": [5, 10, 15],
+  "feature_configs": [
+    {"name": "unigram", "min_n": 1, "max_n": 1, "hash_sizes": [25000, 50000, 100000], "reference_hash_size": 50000},
+    {"name": "unigram_bigram", "min_n": 1, "max_n": 2, "hash_sizes": [50000, 100000, 200000], "reference_hash_size": 100000}
+  ],
+  "output_method": "softmax",
+  "device": "cpu"
+}
