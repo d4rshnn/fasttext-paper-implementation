@@ -74,7 +74,6 @@ def main() -> None:
     fig.suptitle(f"{dataset_label} FastText validation sweeps")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(args.output, dpi=160)
-    fig.savefig(args.output.with_suffix(".svg"))
     plt.close(fig)
     print(f"Saved plot to {args.output}")
 
