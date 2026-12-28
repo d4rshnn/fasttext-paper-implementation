@@ -1,0 +1,14 @@
+{
+  "experiment_name": "unigram_bigram",
+  "embedding_dim": 10,
+  "learning_rate": 0.1,
+  "batch_size": 128,
+  "epochs": 5,
+  "min_n": 1,
+  "max_n": 2,
+  "hash_size": 100000,
+  "hash_seed": 17,
+  "seed": 17,
+  "dataset_subset_size": null,
+  "device": "cpu"
+}
